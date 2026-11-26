@@ -10,7 +10,8 @@ def build_goods_injection_script(item, default_address=""):
     """
     根據物資資料與預設備援地址，組裝注入至 17rcn.org 網頁的完整 JavaScript
     """
-    address_to_fill = item.get("address") or default_address or ""
+    item_addr = (item.get("address") or "").strip()
+    address_to_fill = item_addr if item_addr else (default_address or "").strip()
     
     # 整理資料封包
     payload = {
@@ -96,7 +97,7 @@ def build_goods_injection_script(item, default_address=""):
             }}
 
             // 5. 填寫地址 (twzipcode 字典分拆與 DOM 穿透連動)
-            const rawAddr = (data.address || '').trim();
+            const rawAddr = (data.address || '').trim().replace(/^\\d{{3,5}}\\s*/, '');
             if (rawAddr) {{
                 const twDistricts = {{
                     '基隆市': ['仁愛區', '信義區', '中正區', '中山區', '安樂區', '暖暖區', '七堵區'],
@@ -131,12 +132,12 @@ def build_goods_injection_script(item, default_address=""):
                     const altC = c.replace('臺', '台');
                     if (rawAddr.startsWith(c) || rawAddr.startsWith(altC)) {{
                         foundCounty = c;
-                        cleanAddr = rawAddr.replace(c, '').replace(altC, '');
+                        cleanAddr = rawAddr.slice(c.length).trim();
                         for (const d of twDistricts[c]) {{
                             const altD = d.replace('臺', '台');
                             if (cleanAddr.startsWith(d) || cleanAddr.startsWith(altD)) {{
                                 foundDistrict = d;
-                                cleanAddr = cleanAddr.replace(d, '').replace(altD, '');
+                                cleanAddr = cleanAddr.slice(d.length).trim();
                                 break;
                             }}
                         }}
@@ -144,58 +145,80 @@ def build_goods_injection_script(item, default_address=""):
                     }}
                 }}
 
-                const addrBox = document.getElementById('twzipcode') || document.querySelector('.twzipcode');
-                if (addrBox) {{
-                    if (foundCounty) {{
-                        const countySel = addrBox.querySelector('select[name^="SR_addr1"]') || addrBox.querySelectorAll('select')[0];
-                        if (countySel) {{
-                            for (let i = 0; i < countySel.options.length; i++) {{
-                                const opt = countySel.options[i];
-                                if (opt.value === foundCounty || opt.text === foundCounty ||
-                                    opt.value.replace('臺', '台') === foundCounty.replace('臺', '台') ||
-                                    opt.text.replace('臺', '台') === foundCounty.replace('臺', '台')) {{
-                                    countySel.value = opt.value;
-                                    if (window.$) {{
-                                        try {{ $(countySel).val(opt.value).trigger('change'); }} catch(e) {{}}
-                                    }}
-                                    trigger(countySel, 'change');
+                const addrBox = document.getElementById('addr') || document.getElementById('twzipcode') || document.querySelector('.twzipcode');
+                const countySel = (addrBox && (addrBox.querySelector('select[name^="SR_addr1"]') || addrBox.querySelectorAll('select')[0])) || document.querySelector('select[name^="SR_addr1"]');
+                if (countySel && foundCounty) {{
+                    for (let i = 0; i < countySel.options.length; i++) {{
+                        const opt = countySel.options[i];
+                        if (opt.value === foundCounty || opt.text === foundCounty ||
+                            opt.value.replace('臺', '台') === foundCounty.replace('臺', '台') ||
+                            opt.text.replace('臺', '台') === foundCounty.replace('臺', '台')) {{
+                            countySel.value = opt.value;
+                            if (window.$) {{
+                                try {{ $(countySel).val(opt.value).trigger('change'); }} catch(e) {{}}
+                            }}
+                            trigger(countySel, 'change');
+                            break;
+                        }}
+                    }}
+                }}
+
+                if (foundDistrict) {{
+                    const getAreaSel = () => (addrBox && (addrBox.querySelector('select[name^="SR_addr2"]') || addrBox.querySelectorAll('select')[1])) || document.querySelector('select[name^="SR_addr2"]');
+                    const trySelectDistrict = () => {{
+                        const areaSel = getAreaSel();
+                        if (!areaSel || areaSel.options.length <= 1) return false;
+
+                        let matchedVal = '';
+                        for (let i = 0; i < areaSel.options.length; i++) {{
+                            const opt = areaSel.options[i];
+                            if (opt.value === foundDistrict || opt.text === foundDistrict ||
+                                opt.value.replace('臺', '台') === foundDistrict.replace('臺', '台') ||
+                                opt.text.replace('臺', '台') === foundDistrict.replace('臺', '台')) {{
+                                matchedVal = opt.value;
+                                break;
+                            }}
+                        }}
+
+                        if (!matchedVal) {{
+                            const cleanDist = foundDistrict.replace(/[市區鄉鎮]/g, '').replace('臺', '台');
+                            for (let i = 0; i < areaSel.options.length; i++) {{
+                                const opt = areaSel.options[i];
+                                const cleanOpt = (opt.value || '').replace(/[市區鄉鎮]/g, '').replace('臺', '台');
+                                if (cleanOpt && (cleanOpt === cleanDist || cleanDist.startsWith(cleanOpt) || cleanOpt.startsWith(cleanDist))) {{
+                                    matchedVal = opt.value;
                                     break;
                                 }}
                             }}
                         }}
-                    }}
 
-                    if (foundDistrict) {{
+                        if (matchedVal) {{
+                            areaSel.value = matchedVal;
+                            if (window.$) {{
+                                try {{ $(areaSel).val(matchedVal).trigger('change'); }} catch(e) {{}}
+                            }}
+                            trigger(areaSel, 'change');
+                            return true;
+                        }}
+                        return false;
+                    }};
+
+                    if (!trySelectDistrict()) {{
                         let areaAttempts = 0;
                         const areaTimer = setInterval(() => {{
                             areaAttempts++;
-                            const areaSel = addrBox.querySelector('select[name^="SR_addr2"]') || addrBox.querySelectorAll('select')[1];
-                            if (areaSel && areaSel.options.length > 1) {{
+                            if (trySelectDistrict() || areaAttempts > 30) {{
                                 clearInterval(areaTimer);
-                                for (let i = 0; i < areaSel.options.length; i++) {{
-                                    const opt = areaSel.options[i];
-                                    if (opt.value === foundDistrict || opt.text === foundDistrict ||
-                                        opt.value.replace('臺', '台') === foundDistrict.replace('臺', '台') ||
-                                        opt.text.replace('臺', '台') === foundDistrict.replace('臺', '台')) {{
-                                        areaSel.value = opt.value;
-                                        if (window.$) {{
-                                            try {{ $(areaSel).val(opt.value).trigger('change'); }} catch(e) {{}}
-                                        }}
-                                        trigger(areaSel, 'change');
-                                        break;
-                                    }}
-                                }}
                             }}
-                            if (areaAttempts > 30) clearInterval(areaTimer);
                         }}, 150);
                     }}
+                }}
 
-                    const addr3Input = addrBox.querySelector('input[name="SR_addr3"]') || document.querySelector('input[name="SR_addr3"]');
-                    if (addr3Input && cleanAddr) {{
-                        addr3Input.value = cleanAddr;
-                        trigger(addr3Input, 'input');
-                        trigger(addr3Input, 'change');
-                    }}
+                const addr3Input = document.querySelector('input[name="SR_addr3"]');
+                if (addr3Input && cleanAddr) {{
+                    addr3Input.value = cleanAddr;
+                    trigger(addr3Input, 'input');
+                    trigger(addr3Input, 'change');
                 }}
             }}
 
