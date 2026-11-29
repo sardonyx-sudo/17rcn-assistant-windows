@@ -391,7 +391,8 @@ async function handleSubmitCapture() {
 
       if (res && res.success) {
         // 彈出成功 Modal
-        document.getElementById('uploadSuccessModal').classList.add('active');
+        const modal = document.getElementById('uploadSuccessModal');
+        if (modal && !modal.open) modal.showModal();
         // 背景重新同步佇列
         fetchQueueData(true);
       } else {
@@ -401,7 +402,8 @@ async function handleSubmitCapture() {
     } else {
       // 離線預覽模擬
       setTimeout(() => {
-        document.getElementById('uploadSuccessModal').classList.add('active');
+        const modal = document.getElementById('uploadSuccessModal');
+        if (modal && !modal.open) modal.showModal();
       }, 1000);
     }
   } catch (err) {
@@ -413,14 +415,16 @@ async function handleSubmitCapture() {
 }
 
 function handleContinueCapture() {
-  document.getElementById('uploadSuccessModal').classList.remove('active');
+  const modal = document.getElementById('uploadSuccessModal');
+  if (modal && modal.open) modal.close();
   clearAllPhotos();
   document.getElementById('inputNotes').value = '';
   showToast('可以繼續新增下一件物資囉！');
 }
 
 function handleGoToQueue() {
-  document.getElementById('uploadSuccessModal').classList.remove('active');
+  const modal = document.getElementById('uploadSuccessModal');
+  if (modal && modal.open) modal.close();
   clearAllPhotos();
   switchTab('queue');
 }
@@ -479,7 +483,7 @@ function renderQueueCards() {
     const lockNoticeHtml = isLocked ? `
       <div class="locked-notice-box">
         <span>⚠️</span>
-        <span><b>${item.lockOwner || '其他同仁'}</b> 正在刊登中（防止雙重送出）</span>
+        <span><b>${escapeHtml(item.lockOwner || '其他同仁')}</b> 正在刊登中（防止雙重送出）</span>
       </div>
     ` : '';
 
@@ -487,36 +491,39 @@ function renderQueueCards() {
     const condStr = String(item.conditionText || item.condition || '').toLowerCase();
     const condDisplay = (condStr.includes('new') || condStr === '1' || condStr.includes('全新')) ? '全新' : '二手';
     const priceDisplay = Number(item.price || 0).toLocaleString();
+    const cat1 = escapeHtml(item.category1Name || item.category1_name || item.cat1_name || '未分類');
+    const cat2 = escapeHtml(item.category2Name || item.category2_name || item.cat2_name || '通用');
+    const safeRow = escapeHtml(String(row));
 
     return `
-      <div class="${cardClass}" id="card_row_${row}">
+      <div class="${cardClass}" id="card_row_${safeRow}">
         <div class="card-top-row">
-          <span class="card-category-tag">🏷️ ${item.category1Name || item.category1_name || item.cat1_name || '未分類'} ➔ ${item.category2Name || item.category2_name || item.cat2_name || '通用'}</span>
+          <span class="card-category-tag">🏷️ ${cat1} ➔ ${cat2}</span>
           ${statusBadge}
         </div>
 
         <div class="card-uploader-tag">
           <span>By:</span>
-          <span class="uploader-name">${item.uploader || '未具名'}</span>
-          <span style="margin-left: auto; font-size: 11px; color:#94A3B8;">列號 #${row}</span>
+          <span class="uploader-name">${escapeHtml(item.uploader || '未具名')}</span>
+          <span style="margin-left: auto; font-size: 11px; color:#94A3B8;">列號 #${safeRow}</span>
         </div>
 
         ${thumbsHtml ? `<div class="card-thumbs-row">${thumbsHtml}</div>` : ''}
 
-        <h3 class="card-title">${item.title || '無品名'}</h3>
+        <h3 class="card-title">${escapeHtml(item.title || '無品名')}</h3>
 
         <div class="card-meta-pills">
-          <span class="meta-pill">數量: ${item.quantity || 1} 件</span>
+          <span class="meta-pill">數量: ${escapeHtml(String(item.quantity || 1))} 件</span>
           <span class="meta-pill">新舊: ${condDisplay}</span>
           <span class="meta-pill meta-pill-price">預估單價: NT$ ${priceDisplay}</span>
         </div>
 
         <div class="card-address">
           <span>📍</span>
-          <span>${item.address || '取件地址未填寫'}</span>
+          <span>${escapeHtml(item.address || '取件地址未填寫')}</span>
         </div>
 
-        ${item.description ? `<div class="card-description-box">${item.description}</div>` : ''}
+        ${item.description ? `<div class="card-description-box">${escapeHtml(item.description)}</div>` : ''}
 
         ${lockNoticeHtml}
 
@@ -572,11 +579,11 @@ function renderProcessingCards() {
       </div>
       <div class="card-uploader-tag">
         <span>上傳者:</span>
-        <span class="uploader-name">${item.uploader || '志工'}</span>
-        <span style="margin-left: auto; font-size: 11px; color:#64748B;">${item.timestamp || '剛剛'}</span>
+        <span class="uploader-name">${escapeHtml(item.uploader || '志工')}</span>
+        <span style="margin-left: auto; font-size: 11px; color:#64748B;">${escapeHtml(item.timestamp || '剛剛')}</span>
       </div>
-      <h3 class="card-title">${item.title || '新物資 (Gemini 多模態視覺分析中)'}</h3>
-      <div class="card-address">📍 ${item.address || '地址待確認'}</div>
+      <h3 class="card-title">${escapeHtml(item.title || '新物資 (Gemini 多模態視覺分析中)')}</h3>
+      <div class="card-address">📍 ${escapeHtml(item.address || '地址待確認')}</div>
       <div style="font-size: 11.5px; color: #0284C7; margin-top: 6px;">
         💡 雲端 AI 正在分析照片品名與分類，分析完成後將自動移至「物資佇列」。
       </div>
@@ -602,12 +609,12 @@ function renderSkippedCards() {
     return `
       <div class="goods-card" style="opacity: 0.9;">
         <div class="card-top-row">
-          <span class="card-category-tag">🏷️ ${item.category1Name || item.cat1_name || '已略過物資'}</span>
+          <span class="card-category-tag">🏷️ ${escapeHtml(item.category1Name || item.cat1_name || '已略過物資')}</span>
           <span class="card-status-badge" style="background:#F1F5F9; color:#64748B;">略過暫存</span>
         </div>
-        <h3 class="card-title">${item.title || '無品名'}</h3>
+        <h3 class="card-title">${escapeHtml(item.title || '無品名')}</h3>
         <div class="card-actions-wrapper">
-          <button type="button" class="btn-card-sub" style="border-color:#10B981; color:#047857; font-weight:700;" onclick="handleRestoreItem(${row})">
+          <button type="button" class="btn-card-sub" style="border-color:#10B981; color:#047857; font-weight:700;" onclick="handleRestoreItem(${Number(row)})">
             <span>↩️ 一鍵復原回「物資佇列」</span>
           </button>
         </div>
@@ -990,14 +997,32 @@ function openLightbox(imgUrl, caption) {
   
   img.src = (imgUrl.includes('_t=') || imgUrl.startsWith('data:')) ? imgUrl : `${imgUrl}${imgUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
   cap.textContent = caption || '';
-  modal.classList.add('active');
+  if (modal && !modal.open) modal.showModal();
 }
 
 function closeLightbox() {
   const modal = document.getElementById('lightboxModal');
-  if (modal) modal.classList.remove('active');
-  const img = document.getElementById('lightboxImg');
-  if (img) img.src = '';
+  if (modal && modal.open) modal.close();
+}
+
+const lightboxModalEl = document.getElementById('lightboxModal');
+if (lightboxModalEl) {
+  lightboxModalEl.addEventListener('close', () => {
+    const img = document.getElementById('lightboxImg');
+    if (img) img.src = '';
+  });
+}
+
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const isOutsideDialog = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutsideDialog(e, dialog); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutsideDialog(e, dialog)) dialog.close(); });
+  }
 }
 
 let toastTimer = null;

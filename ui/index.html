@@ -50,36 +50,42 @@
           <!-- 三個相片槽 -->
           <div class="photo-grid">
             <!-- 槽位 1 -->
-            <div class="photo-slot" id="slot1" onclick="triggerFileInput(1)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 1)" ondrop="handleDrop(event, 1)">
-              <div class="slot-placeholder">
-                <span class="slot-icon">📷</span>
-                <span class="slot-title">相片 1</span>
-                <span class="slot-hint">主要正面</span>
-              </div>
-              <img class="slot-image" id="preview1" alt="相片1預覽">
-              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 1)" title="刪除此照片">✕</button>
+            <div class="photo-slot" id="slot1" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 1)" ondrop="handleDrop(event, 1)">
+              <button type="button" class="slot-trigger" onclick="triggerFileInput(1)" aria-label="上傳相片 1（主要正面）">
+                <span class="slot-placeholder">
+                  <span class="slot-icon">📷</span>
+                  <span class="slot-title">相片 1</span>
+                  <span class="slot-hint">主要正面</span>
+                </span>
+                <img class="slot-image" id="preview1" alt="相片1預覽">
+              </button>
+              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 1)" aria-label="刪除相片 1" title="刪除此照片">✕</button>
             </div>
 
             <!-- 槽位 2 -->
-            <div class="photo-slot" id="slot2" onclick="triggerFileInput(2)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 2)" ondrop="handleDrop(event, 2)">
-              <div class="slot-placeholder">
-                <span class="slot-icon">📷</span>
-                <span class="slot-title">相片 2</span>
-                <span class="slot-hint">規格標籤</span>
-              </div>
-              <img class="slot-image" id="preview2" alt="相片2預覽">
-              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 2)" title="刪除此照片">✕</button>
+            <div class="photo-slot" id="slot2" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 2)" ondrop="handleDrop(event, 2)">
+              <button type="button" class="slot-trigger" onclick="triggerFileInput(2)" aria-label="上傳相片 2（規格標籤）">
+                <span class="slot-placeholder">
+                  <span class="slot-icon">📷</span>
+                  <span class="slot-title">相片 2</span>
+                  <span class="slot-hint">規格標籤</span>
+                </span>
+                <img class="slot-image" id="preview2" alt="相片2預覽">
+              </button>
+              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 2)" aria-label="刪除相片 2" title="刪除此照片">✕</button>
             </div>
 
             <!-- 槽位 3 -->
-            <div class="photo-slot" id="slot3" onclick="triggerFileInput(3)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 3)" ondrop="handleDrop(event, 3)">
-              <div class="slot-placeholder">
-                <span class="slot-icon">📷</span>
-                <span class="slot-title">相片 3</span>
-                <span class="slot-hint">局部配件</span>
-              </div>
-              <img class="slot-image" id="preview3" alt="相片3預覽">
-              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 3)" title="刪除此照片">✕</button>
+            <div class="photo-slot" id="slot3" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event, 3)" ondrop="handleDrop(event, 3)">
+              <button type="button" class="slot-trigger" onclick="triggerFileInput(3)" aria-label="上傳相片 3（局部配件）">
+                <span class="slot-placeholder">
+                  <span class="slot-icon">📷</span>
+                  <span class="slot-title">相片 3</span>
+                  <span class="slot-hint">局部配件</span>
+                </span>
+                <img class="slot-image" id="preview3" alt="相片3預覽">
+              </button>
+              <button type="button" class="slot-btn-delete" onclick="removePhoto(event, 3)" aria-label="刪除相片 3" title="刪除此照片">✕</button>
             </div>
           </div>
 
@@ -104,7 +110,7 @@
             </label>
             <div class="input-with-action">
               <input type="text" id="inputAddress" class="text-input" placeholder="例如：台南市安平區永華三街..." value="台南市安平區永華三街333號6樓-3">
-              <button type="button" class="input-clear-btn" onclick="clearInput('inputAddress')" title="清空">✕</button>
+              <button type="button" class="input-clear-btn" onclick="clearInput('inputAddress')" aria-label="清空地址" title="清空">✕</button>
             </div>
           </div>
 
@@ -298,19 +304,19 @@
   <!-- ═══════════════════════════════════════════════════ -->
   <!-- 燈箱大圖檢視 (Lightbox Modal)                       -->
   <!-- ═══════════════════════════════════════════════════ -->
-  <div class="lightbox-backdrop" id="lightboxModal" onclick="closeLightbox()">
-    <button type="button" class="lightbox-close-btn" onclick="closeLightbox()">✕</button>
-    <img class="lightbox-img" id="lightboxImg" alt="大圖放大檢視" onclick="event.stopPropagation()">
+  <dialog class="lightbox-dialog" id="lightboxModal" closedby="any" aria-label="大圖放大檢視">
+    <button type="button" class="lightbox-close-btn" onclick="closeLightbox()" aria-label="關閉大圖預覽">✕</button>
+    <img class="lightbox-img" id="lightboxImg" alt="大圖放大檢視">
     <div class="lightbox-caption" id="lightboxCaption"></div>
-  </div>
+  </dialog>
 
   <!-- ═══════════════════════════════════════════════════ -->
   <!-- 上傳成功對話框 (Success Modal)                      -->
   <!-- ═══════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="uploadSuccessModal">
+  <dialog class="modal-dialog" id="uploadSuccessModal" aria-labelledby="uploadSuccessTitle">
     <div class="modal-card">
       <div class="modal-icon-badge">🎉</div>
-      <h3 class="modal-title">物資上傳成功！</h3>
+      <h2 class="modal-title" id="uploadSuccessTitle">物資上傳成功！</h2>
       <p class="modal-message">
         相片已上傳至雲端相片庫，Gemini AI 正在背景排程分析品名與分類！您可以在「待處理」分頁查看分析進度。
       </p>
@@ -319,7 +325,7 @@
         <button type="button" class="btn-modal-secondary" onclick="handleGoToQueue()">📋 前往物資佇列檢視</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- 輕量吐司通知 (Toast) -->
   <div class="toast" id="toastMessage"></div>

@@ -172,18 +172,27 @@ body {
   overflow-x: hidden;
   position: relative;
   padding-bottom: 20px;
+  --scrollbar-thumb: #CBD5E1;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-/* 自訂捲軸樣式 */
-.main-content::-webkit-scrollbar {
-  width: 6px;
-}
-.main-content::-webkit-scrollbar-thumb {
-  background-color: #CBD5E1;
-  border-radius: 3px;
-}
-.main-content::-webkit-scrollbar-track {
-  background: transparent;
+/* 自訂捲軸樣式 (Legacy WebKit fallback) */
+@supports not (scrollbar-color: auto) {
+  .main-content {
+    scrollbar-width: auto;
+  }
+  .main-content::-webkit-scrollbar {
+    width: 6px;
+  }
+  .main-content::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+  .main-content::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
 }
 
 /* 分頁檢視切換容器 */
@@ -288,6 +297,21 @@ body {
   background: #000;
 }
 
+.slot-trigger {
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+}
+
 .slot-placeholder {
   display: flex;
   flex-direction: column;
@@ -325,7 +349,22 @@ body {
   display: block;
 }
 
-.photo-slot.has-image .slot-placeholder {
+.photo-slot.has-image .slot-trigger {
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+}
+
+.slot-placeholder {
   display: none;
 }
 
@@ -1118,22 +1157,37 @@ body {
 }
 
 /* ───────────────────────────────────────────────────────────── */
-/* 燈箱大圖與對話框                                               */
+/* 燈箱大圖與對話框 (Native <dialog>)                            */
 /* ───────────────────────────────────────────────────────────── */
-.lightbox-backdrop {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.88);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(4px);
+dialog:modal {
+  overscroll-behavior: contain;
 }
 
-.lightbox-backdrop.active {
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.lightbox-dialog {
+  border: none;
+  padding: 0;
+  margin: auto;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100%;
+  height: 100%;
+}
+
+dialog.lightbox-dialog[open] {
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.lightbox-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(4px);
 }
 
 .lightbox-img {
@@ -1169,21 +1223,24 @@ body {
 }
 
 /* Modal */
-.modal-backdrop {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 900;
+dialog.modal-dialog {
+  border: none;
   padding: 20px;
-  backdrop-filter: blur(2px);
+  margin: auto;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
 }
 
-.modal-backdrop.active {
+dialog.modal-dialog[open] {
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.modal-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
 }
 
 .modal-card {
